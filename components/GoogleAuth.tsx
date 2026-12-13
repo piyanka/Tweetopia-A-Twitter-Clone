@@ -40,7 +40,7 @@ export default function GoogleAuth() {
   );
 
   return (
-    <div className="flex justify-center">
+    <div className="flex justify-center" style={{ colorScheme: "light" }}>
       <GoogleLogin
         theme="filled_black"
         shape="pill"

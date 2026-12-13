@@ -24,3 +24,7 @@ body {
   background-color: rgba(29, 155, 240, 0.35);
   color: #ffffff;
 }
+
+iframe[src*="accounts.google.com"] {
+  color-scheme: light;
+}
