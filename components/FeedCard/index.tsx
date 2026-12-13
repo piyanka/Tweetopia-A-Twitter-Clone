@@ -2,15 +2,41 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { FaRegComment, FaRetweet, FaRegHeart, FaRegBookmark } from "react-icons/fa";
+import {
+    FaHeart,
+    FaRegBookmark,
+    FaRegComment,
+    FaRegHeart,
+    FaRetweet,
+} from "react-icons/fa";
 import { IoMdShareAlt } from "react-icons/io";
 import { Tweet } from "@/gql/graphql";
 import Link from "next/link";
+import toast from "react-hot-toast";
 import { useCreateComment } from "@/hooks/comment";
 import { useCurrentUser } from "@/hooks/user";
 
 interface FeedCardProps {
     data: Tweet;
+}
+
+function formatRelativeTime(value?: string | null): string {
+    if (!value) return "";
+    const parsed = Number.isNaN(Number(value))
+        ? new Date(value)
+        : new Date(Number(value));
+    if (Number.isNaN(parsed.getTime())) return "";
+
+    const diffSec = Math.floor((Date.now() - parsed.getTime()) / 1000);
+    if (diffSec < 60) return "now";
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h`;
+    if (diffSec < 604800) return `${Math.floor(diffSec / 86400)}d`;
+
+    return parsed.toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+    });
 }
 
 const FeedCard: React.FC<FeedCardProps> = (props) => {
@@ -20,8 +46,10 @@ const FeedCard: React.FC<FeedCardProps> = (props) => {
 
     const [showComments, setShowComments] = useState(false);
     const [commentText, setCommentText] = useState("");
+    const [liked, setLiked] = useState(false);
 
     const commentCount = data.comments?.length ?? 0;
+    const timeLabel = formatRelativeTime(data.createdAt);
 
     const handleAddComment = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -35,161 +63,243 @@ const FeedCard: React.FC<FeedCardProps> = (props) => {
         setCommentText("");
     };
 
+    const handleShare = () => {
+        if (typeof window !== "undefined" && data.author?.id) {
+            navigator.clipboard?.writeText(
+                `${window.location.origin}/profile/${data.author.id}`
+            );
+            toast.success("Profile link copied");
+        }
+    };
+
     return (
-        <div className="border border-l-0 border-r-0 border-b-0 border-gray-800 p-5 mb-4 w-85">
-            <div className="grid grid-cols-12 gap-3 items-start">
-                {/* Profile Picture */}
-                <div className="col-span-1 flex items-center justify-center">
-                    {data.author?.profileImageURL && (
+        <article className="border-b border-[#2f3336] px-4 py-3.5 hover:bg-white/[0.02] transition-colors">
+            <div className="flex gap-3 items-start">
+                {/* Author Avatar */}
+                <Link href={`/profile/${data.author?.id}`} className="shrink-0">
+                    {data.author?.profileImageURL ? (
                         <Image
                             src={data.author.profileImageURL}
                             alt="user-image"
-                            height={50}
-                            width={50}
-                            className="rounded-full"
+                            height={44}
+                            width={44}
+                            className="rounded-full object-cover hover:opacity-90 transition-opacity"
                         />
+                    ) : (
+                        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#1d9bf0] to-indigo-600 flex items-center justify-center font-bold text-white">
+                            {data.author?.firstName?.[0]?.toUpperCase() || "U"}
+                        </div>
                     )}
-                </div>
+                </Link>
 
-                {/* Content Section */}
-                <div className="col-span-11">
-                    {/* User Info */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <h5 className="font-semibold hover:underline">
-                            <Link href={`/profile/${data.author?.id}`}>
-                                {data.author?.firstName} {data.author?.lastName}
-                            </Link>
-                        </h5>
+                {/* Content Column */}
+                <div className="flex-1 min-w-0">
+                    {/* Author Header */}
+                    <div className="flex items-center gap-1.5 flex-wrap text-[15px] leading-snug">
+                        <Link
+                            href={`/profile/${data.author?.id}`}
+                            className="font-bold text-[#e7e9ea] hover:underline truncate"
+                        >
+                            {data.author?.firstName} {data.author?.lastName}
+                        </Link>
                         {data.author?.username && (
                             <Link
                                 href={`/profile/${data.author?.id}`}
-                                className="text-slate-400 text-sm"
+                                className="text-[#71767b] truncate"
                             >
                                 @{data.author.username}
                             </Link>
                         )}
+                        {timeLabel && (
+                            <span className="text-[#71767b] text-sm">
+                                &middot; {timeLabel}
+                            </span>
+                        )}
                     </div>
 
-                    {/* Tweet Content */}
-                    <p className="mt-1 whitespace-pre-wrap">{data.content}</p>
+                    {/* Tweet Body */}
+                    <p className="mt-1 text-[15px] text-[#e7e9ea] leading-relaxed whitespace-pre-wrap break-words">
+                        {data.content}
+                    </p>
 
                     {data.imageURL && (
-                        <Image
-                            src={data.imageURL}
-                            alt="image"
-                            width={400}
-                            height={400}
-                            className="mt-3 rounded-xl"
-                        />
+                        <div className="mt-3">
+                            <Image
+                                src={data.imageURL}
+                                alt="tweet-media"
+                                width={500}
+                                height={380}
+                                className="rounded-2xl border border-[#2f3336] max-h-96 w-auto object-cover"
+                            />
+                        </div>
                     )}
 
-                    {/* Action Buttons */}
-                    <div className="flex justify-between mt-4 text-gray-500 text-sm">
+                    {/* Action Bar */}
+                    <div className="flex items-center justify-between max-w-md mt-2.5 -ml-2 text-[#71767b] text-[13px]">
                         {/* Reply */}
                         <button
                             type="button"
                             onClick={() => setShowComments((prev) => !prev)}
-                            className={`flex items-center space-x-1 hover:text-blue-500 cursor-pointer transition-all ${
-                                showComments ? "text-blue-500" : ""
+                            className={`group flex items-center gap-1 cursor-pointer transition-colors ${
+                                showComments
+                                    ? "text-[#1d9bf0]"
+                                    : "hover:text-[#1d9bf0]"
                             }`}
                         >
-                            <FaRegComment />
-                            <span>{commentCount}</span>
+                            <span className="p-2 rounded-full group-hover:bg-[#1d9bf0]/10 transition-colors">
+                                <FaRegComment className="text-[15px]" />
+                            </span>
+                            <span className="tabular-nums">{commentCount}</span>
                         </button>
 
                         {/* Repost */}
-                        <button className="flex items-center space-x-1 hover:text-green-500 cursor-pointer transition-all">
-                            <FaRetweet />
-                            <span>30k</span>
+                        <button
+                            type="button"
+                            className="group flex items-center gap-1 hover:text-emerald-400 cursor-pointer transition-colors"
+                        >
+                            <span className="p-2 rounded-full group-hover:bg-emerald-500/10 transition-colors">
+                                <FaRetweet className="text-[16px]" />
+                            </span>
                         </button>
 
                         {/* Like */}
-                        <button className="flex items-center space-x-1 hover:text-red-500 cursor-pointer transition-all">
-                            <FaRegHeart />
-                            <span>1.1M</span>
-                        </button>
-
-                        {/* Views */}
-                        <button className="flex items-center space-x-1 hover:text-gray-700 cursor-pointer transition-all">
-                            <span>1.2K</span>
+                        <button
+                            type="button"
+                            onClick={() => setLiked((prev) => !prev)}
+                            className={`group flex items-center gap-1 cursor-pointer transition-colors ${
+                                liked ? "text-pink-500" : "hover:text-pink-500"
+                            }`}
+                        >
+                            <span className="p-2 rounded-full group-hover:bg-pink-500/10 transition-colors">
+                                {liked ? (
+                                    <FaHeart className="text-[15px]" />
+                                ) : (
+                                    <FaRegHeart className="text-[15px]" />
+                                )}
+                            </span>
+                            {liked && <span className="tabular-nums">1</span>}
                         </button>
 
                         {/* Bookmark */}
                         <button
-                            className="flex items-center hover:text-yellow-500 cursor-pointer transition-all"
-                            aria-label="Open menu"
+                            type="button"
+                            className="group flex items-center hover:text-[#1d9bf0] cursor-pointer transition-colors"
+                            aria-label="Bookmark"
                         >
-                            <FaRegBookmark />
+                            <span className="p-2 rounded-full group-hover:bg-[#1d9bf0]/10 transition-colors">
+                                <FaRegBookmark className="text-[14px]" />
+                            </span>
                         </button>
 
                         {/* Share */}
                         <button
-                            className="flex items-center hover:text-gray-700 cursor-pointer transition-all"
-                            aria-label="Open menu"
+                            type="button"
+                            onClick={handleShare}
+                            className="group flex items-center hover:text-[#1d9bf0] cursor-pointer transition-colors"
+                            aria-label="Share"
                         >
-                            <IoMdShareAlt />
+                            <span className="p-2 rounded-full group-hover:bg-[#1d9bf0]/10 transition-colors">
+                                <IoMdShareAlt className="text-[16px]" />
+                            </span>
                         </button>
                     </div>
 
-                    {/* Expandable Comments Section */}
+                    {/* Threaded Replies Drawer */}
                     {showComments && (
-                        <div className="mt-4 pt-3 border-t border-gray-800 space-y-3">
+                        <div className="mt-3 pt-3 border-t border-[#2f3336] space-y-3">
                             {user ? (
-                                <form onSubmit={handleAddComment} className="flex gap-2 items-center">
+                                <form
+                                    onSubmit={handleAddComment}
+                                    className="flex gap-2.5 items-center"
+                                >
+                                    {user.profileImageURL ? (
+                                        <Image
+                                            src={user.profileImageURL}
+                                            alt="you"
+                                            width={32}
+                                            height={32}
+                                            className="rounded-full object-cover shrink-0"
+                                        />
+                                    ) : (
+                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#1d9bf0] to-indigo-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
+                                            {user.firstName?.[0]?.toUpperCase()}
+                                        </div>
+                                    )}
                                     <input
                                         type="text"
                                         value={commentText}
                                         onChange={(e) => setCommentText(e.target.value)}
-                                        placeholder="Post your reply..."
-                                        className="flex-1 bg-slate-900 border border-gray-700 rounded-full px-4 py-1.5 text-sm focus:outline-none focus:border-[#1d9bf0]"
+                                        placeholder="Post your reply"
+                                        className="flex-1 bg-[#16181c] border border-[#2f3336] focus:border-[#1d9bf0] rounded-full px-4 py-2 text-sm text-[#e7e9ea] placeholder-[#71767b] focus:outline-none transition-colors"
                                     />
                                     <button
                                         type="submit"
                                         disabled={isPending || !commentText.trim()}
-                                        className="bg-[#1d9bf0] disabled:opacity-50 font-semibold text-xs py-1.5 px-4 rounded-full cursor-pointer"
+                                        className="bg-[#1d9bf0] hover:bg-[#1a8cd8] disabled:opacity-50 text-white font-bold text-xs py-2 px-4 rounded-full cursor-pointer transition-colors"
                                     >
-                                        Reply
+                                        {isPending ? "..." : "Reply"}
                                     </button>
                                 </form>
                             ) : (
-                                <p className="text-xs text-slate-400">Sign in to post a reply.</p>
+                                <p className="text-xs text-[#71767b]">
+                                    Sign in to reply to this tweet.
+                                </p>
                             )}
 
                             {commentCount === 0 ? (
-                                <p className="text-xs text-slate-500">No replies yet.</p>
+                                <p className="text-xs text-[#71767b] pl-1">
+                                    No replies yet — start the conversation!
+                                </p>
                             ) : (
-                                <div className="space-y-3">
+                                <div className="space-y-2.5">
                                     {data.comments?.map((comment) =>
                                         comment ? (
                                             <div
                                                 key={comment.id}
-                                                className="flex gap-2.5 items-start bg-slate-900/50 p-2.5 rounded-lg"
+                                                className="flex gap-2.5 items-start bg-[#16181c]/70 border border-[#2f3336]/70 p-3 rounded-2xl"
                                             >
-                                                {comment.author?.profileImageURL && (
-                                                    <Image
-                                                        src={comment.author.profileImageURL}
-                                                        alt="comment-author"
-                                                        height={32}
-                                                        width={32}
-                                                        className="rounded-full"
-                                                    />
-                                                )}
+                                                <Link
+                                                    href={`/profile/${comment.author?.id}`}
+                                                    className="shrink-0"
+                                                >
+                                                    {comment.author?.profileImageURL ? (
+                                                        <Image
+                                                            src={comment.author.profileImageURL}
+                                                            alt="comment-author"
+                                                            height={32}
+                                                            width={32}
+                                                            className="rounded-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#1d9bf0] to-indigo-600 flex items-center justify-center text-xs font-bold text-white">
+                                                            {comment.author?.firstName?.[0]?.toUpperCase()}
+                                                        </div>
+                                                    )}
+                                                </Link>
                                                 <div className="flex-1 min-w-0">
-                                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                                    <div className="flex items-center gap-1.5 flex-wrap text-xs">
                                                         <Link
                                                             href={`/profile/${comment.author?.id}`}
-                                                            className="text-sm font-semibold hover:underline"
+                                                            className="font-bold text-[#e7e9ea] hover:underline"
                                                         >
                                                             {comment.author?.firstName}{" "}
                                                             {comment.author?.lastName}
                                                         </Link>
                                                         {comment.author?.username && (
-                                                            <span className="text-xs text-slate-400">
+                                                            <span className="text-[#71767b]">
                                                                 @{comment.author.username}
                                                             </span>
                                                         )}
+                                                        {comment.createdAt && (
+                                                            <span className="text-[#71767b]">
+                                                                &middot;{" "}
+                                                                {formatRelativeTime(
+                                                                    comment.createdAt
+                                                                )}
+                                                            </span>
+                                                        )}
                                                     </div>
-                                                    <p className="text-sm text-gray-200 mt-0.5 break-words">
+                                                    <p className="text-sm text-[#e7e9ea] mt-1 break-words leading-snug">
                                                         {comment.content}
                                                     </p>
                                                 </div>
@@ -202,7 +312,7 @@ const FeedCard: React.FC<FeedCardProps> = (props) => {
                     )}
                 </div>
             </div>
-        </div>
+        </article>
     );
 };
 

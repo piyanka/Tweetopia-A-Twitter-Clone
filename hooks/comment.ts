@@ -16,9 +16,10 @@ export const useCreateComment = () => {
             await queryClient.invalidateQueries({ queryKey: ["user-profile"] });
             toast.success("Reply posted!", { id: "comment-toast" });
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
+            const err = error as { response?: { errors?: { message?: string }[] } };
             const message =
-                error?.response?.errors?.[0]?.message || "Please sign in to reply";
+                err?.response?.errors?.[0]?.message || "Please sign in to reply";
             toast.error(message, { id: "comment-toast" });
         },
     });

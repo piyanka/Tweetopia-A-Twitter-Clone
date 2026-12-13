@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
-import { notFound } from "next/navigation";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { use } from "react";
+import { notFound, useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BsArrowLeftShort } from "react-icons/bs";
 import Image from "next/image";
 
@@ -23,12 +22,15 @@ export default function UserProfilePage({ params }: Props) {
   const unwrappedParams = use(params);
   const userId = unwrappedParams.id;
 
-  const { user: currentUser, isLoading, error } = useCurrentUser();
+  const { user: currentUser, isLoading } = useCurrentUser();
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  // Fetch user profile data
-  const { data: userInfo, isLoading: isUserLoading } = useQuery({
+  const {
+    data: userInfo,
+    isLoading: isUserLoading,
+    error,
+  } = useQuery({
     queryKey: ["user-profile", userId],
     queryFn: () => graphqlClient.request(getUserByIdQuery, { id: userId }),
     enabled: !!userId,
@@ -36,10 +38,9 @@ export default function UserProfilePage({ params }: Props) {
 
   const profileUser = userInfo?.getUserById;
 
-  // ✅ Check if current user is following
-  const amIFollowing = profileUser?.followers?.some((el) => el?.id === currentUser?.id) ?? false;
+  const amIFollowing =
+    profileUser?.followers?.some((el) => el?.id === currentUser?.id) ?? false;
 
-  // ✅ Follow User Function
   const handleFollowUser = async () => {
     if (!profileUser?.id) return;
     await graphqlClient.request(followUserMutation, { to: profileUser.id });
@@ -47,7 +48,6 @@ export default function UserProfilePage({ params }: Props) {
     await queryClient.invalidateQueries({ queryKey: ["user-profile", userId] });
   };
 
-  // ✅ Unfollow User Function
   const handleUnfollowUser = async () => {
     if (!profileUser?.id) return;
     await graphqlClient.request(unfollowUserMutation, { to: profileUser.id });
@@ -58,8 +58,11 @@ export default function UserProfilePage({ params }: Props) {
   if (isLoading || isUserLoading) {
     return (
       <Twitterlayout>
-        <div className="flex items-center justify-center h-screen">
-          <p>Loading...</p>
+        <div className="p-6 space-y-4 animate-pulse">
+          <div className="h-36 bg-[#16181c] rounded-2xl" />
+          <div className="w-24 h-24 rounded-full bg-[#202327] -mt-14 ml-4 border-4 border-black" />
+          <div className="h-5 bg-[#16181c] rounded w-44" />
+          <div className="h-4 bg-[#16181c] rounded w-28" />
         </div>
       </Twitterlayout>
     );
@@ -69,66 +72,108 @@ export default function UserProfilePage({ params }: Props) {
     return notFound();
   }
 
+  const tweetCount = profileUser.tweets?.length ?? 0;
+
   return (
     <Twitterlayout>
       <div>
-        <nav className="flex items-center gap-3 py-3 px-3">
-          <BsArrowLeftShort className="text-4xl cursor-pointer" onClick={() => router.back()} />
-          <div>
-            <h1 className="text-2xl font-bold">
+        {/* Sticky Back Header */}
+        <nav className="sticky top-0 z-20 bg-black/80 backdrop-blur-md border-b border-[#2f3336] flex items-center gap-5 py-2.5 px-4">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="p-1.5 rounded-full hover:bg-[#16181c] transition-colors cursor-pointer"
+            aria-label="Go back"
+          >
+            <BsArrowLeftShort className="text-3xl text-[#e7e9ea]" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="text-lg font-extrabold text-[#e7e9ea] leading-tight truncate">
               {profileUser.firstName} {profileUser.lastName}
             </h1>
-            <h1 className="text-md font-bold text-slate-500">
-              {profileUser.tweets?.length} Tweets
-            </h1>
+            <p className="text-xs text-[#71767b]">
+              {tweetCount} {tweetCount === 1 ? "post" : "posts"}
+            </p>
           </div>
         </nav>
-        <div className="p-4 border-b border-slate-800">
-          {profileUser.profileImageURL && (
-            <Image
-              src={profileUser.profileImageURL}
-              alt="user-image"
-              className="rounded-full"
-              width={100}
-              height={100}
-            />
-          )}
-          <h1 className="text-2xl font-bold mt-5">
-            {profileUser.firstName} {profileUser.lastName}
-          </h1>
-          {profileUser.username && (
-            <p className="text-sm text-slate-400 mb-2">@{profileUser.username}</p>
-          )}
-          <div className="flex justify-between items-center">
-            <div className="flex gap-3">
-              <span>{profileUser.followers?.length} followers</span>
-              <span>{profileUser.following?.length} following</span>
-            </div>
-            {currentUser?.id !== profileUser.id && (
-              <>
+
+        {/* Cover Banner */}
+        <div className="h-36 sm:h-44 bg-gradient-to-r from-[#1d9bf0]/30 via-indigo-900/40 to-[#16181c]" />
+
+        {/* Profile Info Header */}
+        <div className="px-4 pb-4 border-b border-[#2f3336]">
+          <div className="flex justify-between items-end -mt-14 sm:-mt-16 mb-3">
+            {profileUser.profileImageURL ? (
+              <Image
+                src={profileUser.profileImageURL}
+                alt="user-image"
+                className="rounded-full border-4 border-black object-cover bg-black"
+                width={116}
+                height={116}
+              />
+            ) : (
+              <div className="w-28 h-28 rounded-full border-4 border-black bg-gradient-to-br from-[#1d9bf0] to-indigo-600 flex items-center justify-center text-4xl font-extrabold text-white">
+                {profileUser.firstName?.[0]?.toUpperCase()}
+              </div>
+            )}
+
+            {currentUser && currentUser.id !== profileUser.id && (
+              <div className="mb-2">
                 {amIFollowing ? (
                   <button
+                    type="button"
                     onClick={handleUnfollowUser}
-                    className="bg-white text-black px-3 py-1 rounded-full text-sm"
+                    className="border border-[#536471] hover:border-red-500/60 hover:bg-red-500/10 hover:text-red-400 text-[#e7e9ea] font-bold px-5 py-1.5 rounded-full text-sm transition-colors cursor-pointer"
                   >
-                    Unfollow
+                    Following
                   </button>
                 ) : (
                   <button
+                    type="button"
                     onClick={handleFollowUser}
-                    className="bg-white text-black px-3 py-1 rounded-full text-sm"
+                    className="bg-[#eff3f4] hover:bg-[#d7dbdc] text-black font-bold px-5 py-1.5 rounded-full text-sm transition-colors cursor-pointer"
                   >
                     Follow
                   </button>
                 )}
-              </>
+              </div>
             )}
           </div>
+
+          <h2 className="text-xl font-extrabold text-[#e7e9ea]">
+            {profileUser.firstName} {profileUser.lastName}
+          </h2>
+          {profileUser.username && (
+            <p className="text-sm text-[#71767b]">@{profileUser.username}</p>
+          )}
+
+          <div className="flex gap-5 mt-3 text-sm">
+            <span className="text-[#71767b]">
+              <strong className="text-[#e7e9ea] font-bold">
+                {profileUser.following?.length ?? 0}
+              </strong>{" "}
+              Following
+            </span>
+            <span className="text-[#71767b]">
+              <strong className="text-[#e7e9ea] font-bold">
+                {profileUser.followers?.length ?? 0}
+              </strong>{" "}
+              Followers
+            </span>
+          </div>
         </div>
+
+        {/* User Posts */}
         <div>
-          {profileUser.tweets?.map((tweet) => (
-            <FeedCard data={tweet as Tweet} key={tweet?.id} />
-          ))}
+          {tweetCount > 0 ? (
+            profileUser.tweets?.map((tweet) =>
+              tweet ? <FeedCard data={tweet as Tweet} key={tweet.id} /> : null
+            )
+          ) : (
+            <div className="p-12 text-center text-[#71767b] text-sm">
+              @{profileUser.username || profileUser.firstName} hasn&apos;t posted any tweets yet.
+            </div>
+          )}
         </div>
       </div>
     </Twitterlayout>
