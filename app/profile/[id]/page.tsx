@@ -96,6 +96,9 @@ export default function UserProfilePage({ params }: Props) {
           <h1 className="text-2xl font-bold mt-5">
             {profileUser.firstName} {profileUser.lastName}
           </h1>
+          {profileUser.username && (
+            <p className="text-sm text-slate-400 mb-2">@{profileUser.username}</p>
+          )}
           <div className="flex justify-between items-center">
             <div className="flex gap-3">
               <span>{profileUser.followers?.length} followers</span>

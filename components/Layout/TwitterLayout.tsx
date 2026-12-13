@@ -107,9 +107,12 @@ const Twitterlayout: React.FC<TwitterlayoutProps> = (props) => {
                                     width={50}
                                 />)}
                             <div>
-                                <h3 className="text-xl">
+                                <h3 className="text-base font-semibold leading-tight">
                                     {user.firstName} {user.lastName}
                                 </h3>
+                                {user.username && (
+                                    <p className="text-xs text-slate-400">@{user.username}</p>
+                                )}
                             </div>
                         </div>
                     )}
@@ -145,10 +148,15 @@ const Twitterlayout: React.FC<TwitterlayoutProps> = (props) => {
                                             />
                                         )}
                                         <div>
-                                            <div className="text-lg ">
+                                            <div className="text-lg leading-tight">
                                                 {el?.firstName} {el?.lastName}
                                             </div>
-                                            <Link href={`/profile/${el?.id}`} className="bg-white text-black text-sm px-5 py-1 rounded-lg ">View</Link>
+                                            {el?.username && (
+                                                <div className="text-xs text-slate-400 mb-1">
+                                                    @{el.username}
+                                                </div>
+                                            )}
+                                            <Link href={`/profile/${el?.id}`} className="bg-white text-black text-sm px-5 py-1 rounded-lg inline-block">View</Link>
                                         </div>
                                     </div>
                                 ))}
