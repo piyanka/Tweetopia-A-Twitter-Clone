@@ -11,33 +11,39 @@ export const getCurrentUserQuery = graphql(`
     query GetCurrentUser {
         getCurrentUser {
           id 
+          username
           profileImageURL
           email
           firstName
           lastName
           recommendedUsers {
             id
+            username
             firstName 
             lastName
             profileImageURL
           }
           followers {
             id 
+            username
             firstName
             lastName
             profileImageURL
           }
           following {
+            id
+            username
             firstName
             lastName
             profileImageURL
-            id
           }
           tweets {
             id
             content
+            createdAt
             author {
               id
+              username
               firstName 
               lastName
               profileImageURL
@@ -52,30 +58,47 @@ export const getUserByIdQuery = graphql(`
   query GetuserById($id: ID!){
     getUserById(id: $id){
       id
+      username
       firstName
       lastName
       profileImageURL
       followers {
         id 
+        username
         firstName
         lastName
         profileImageURL
       }
       following {
+        id
+        username
         firstName
         lastName
         profileImageURL
-        id
       }
       tweets {
         content
         id
         imageURL
+        createdAt
         author {
           id
+          username
           firstName
           lastName
           profileImageURL
+        }
+        comments {
+          id
+          content
+          createdAt
+          author {
+            id
+            username
+            firstName
+            lastName
+            profileImageURL
+          }
         }
       }
     

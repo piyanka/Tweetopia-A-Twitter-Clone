@@ -8,11 +8,25 @@ export const getAllTweetsQuery = graphql(`
             id
             content
             imageURL
+            createdAt
             author{
                 id
+                username
                 firstName
                 lastName
                 profileImageURL
+            }
+            comments {
+                id
+                content
+                createdAt
+                author {
+                    id
+                    username
+                    firstName
+                    lastName
+                    profileImageURL
+                }
             }
         }
     }
