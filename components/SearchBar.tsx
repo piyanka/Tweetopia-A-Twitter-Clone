@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { FaSearch, FaTimes } from "react-icons/fa";
 import { SearchTab } from "@/gql/graphql";
 import { useSearch } from "@/hooks/search";
+import { useCurrentUser } from "@/hooks/user";
 
 export function renderHighlightedText(text: string): React.ReactNode {
     const parts = text.split(/(<mark>.*?<\/mark>)/g);
@@ -27,6 +28,7 @@ export function renderHighlightedText(text: string): React.ReactNode {
 }
 
 const SearchBar: React.FC = () => {
+    const { user } = useCurrentUser();
     const pathname = usePathname();
     const router = useRouter();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -67,7 +69,7 @@ const SearchBar: React.FC = () => {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, []);
 
-    if (pathname === "/explore") {
+    if (!user || pathname === "/explore") {
         return null;
     }
 

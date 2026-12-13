@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { graphqlClient } from "@/clients/api";
 import { SearchTab } from "@/gql/graphql";
 import { searchContentQuery } from "@/graphql/query/search";
+import { useCurrentUser } from "./user";
 
 export function useDebounce<T>(value: T, delay = 300): T {
     const [debouncedValue, setDebouncedValue] = useState<T>(value);
@@ -26,6 +27,7 @@ export const useSearch = (
     limit = 10,
     offset = 0
 ) => {
+    const { user } = useCurrentUser();
     const debouncedQuery = useDebounce(query, 300);
     const trimmedQuery = debouncedQuery.trim();
 
@@ -38,7 +40,7 @@ export const useSearch = (
                 limit,
                 offset,
             }),
-        enabled: trimmedQuery.length > 0,
+        enabled: Boolean(user?.id) && trimmedQuery.length > 0,
     });
 
     return {

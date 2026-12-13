@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
     FaBolt,
     FaComments,
+    FaLock,
     FaMagic,
     FaRegComment,
     FaSearch,
@@ -14,9 +15,11 @@ import {
     FaUserCheck,
 } from "react-icons/fa";
 import Twitterlayout from "@/components/Layout/TwitterLayout";
+import GoogleAuth from "@/components/GoogleAuth";
 import { renderHighlightedText } from "@/components/SearchBar";
 import { SearchTab } from "@/gql/graphql";
 import { useSearch } from "@/hooks/search";
+import { useCurrentUser } from "@/hooks/user";
 
 const TABS: { label: string; value: SearchTab }[] = [
     { label: "Top", value: SearchTab.All },
@@ -37,6 +40,7 @@ function formatDate(iso?: string | null) {
 }
 
 function ExploreContent() {
+    const { user, isLoading: isUserLoading } = useCurrentUser();
     const searchParams = useSearchParams();
     const router = useRouter();
 
@@ -98,6 +102,40 @@ function ExploreContent() {
         if (tab === SearchTab.Comments) return comments.length;
         return null;
     };
+
+    if (isUserLoading) {
+        return (
+            <div className="p-10 text-center text-[#71767b] text-sm">
+                Checking authentication...
+            </div>
+        );
+    }
+
+    if (!user) {
+        return (
+            <div>
+                <header className="sticky top-0 z-20 bg-black/80 backdrop-blur-md border-b border-[#2f3336] px-4 py-3.5">
+                    <h1 className="text-xl font-extrabold tracking-tight text-[#e7e9ea]">
+                        Explore
+                    </h1>
+                </header>
+                <div className="px-6 py-16 text-center max-w-sm mx-auto space-y-4">
+                    <div className="w-14 h-14 rounded-2xl bg-[#1d9bf0]/15 text-[#1d9bf0] flex items-center justify-center mx-auto">
+                        <FaLock className="text-xl" />
+                    </div>
+                    <h2 className="text-2xl font-extrabold text-[#e7e9ea]">
+                        Sign in to Search
+                    </h2>
+                    <p className="text-sm text-[#71767b] leading-relaxed">
+                        Please sign in with Google to search tweets, @usernames, and comments on Tweetopia.
+                    </p>
+                    <div className="pt-2">
+                        <GoogleAuth />
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div>
