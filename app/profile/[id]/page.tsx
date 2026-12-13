@@ -1,10 +1,11 @@
 "use client";
 
-import { use } from "react";
+import { use, useState } from "react";
 import { notFound, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BsArrowLeftShort } from "react-icons/bs";
 import Image from "next/image";
+import toast from "react-hot-toast";
 
 import FeedCard from "@/components/FeedCard";
 import Twitterlayout from "@/components/Layout/TwitterLayout";
@@ -38,21 +39,39 @@ export default function UserProfilePage({ params }: Props) {
 
   const profileUser = userInfo?.getUserById;
 
+  const [isFollowPending, setIsFollowPending] = useState(false);
+
   const amIFollowing =
     profileUser?.followers?.some((el) => el?.id === currentUser?.id) ?? false;
 
   const handleFollowUser = async () => {
-    if (!profileUser?.id) return;
-    await graphqlClient.request(followUserMutation, { to: profileUser.id });
-    await queryClient.invalidateQueries({ queryKey: ["current-user"] });
-    await queryClient.invalidateQueries({ queryKey: ["user-profile", userId] });
+    if (!profileUser?.id || isFollowPending) return;
+    try {
+      setIsFollowPending(true);
+      await graphqlClient.request(followUserMutation, { to: profileUser.id });
+      await queryClient.invalidateQueries({ queryKey: ["current-user"] });
+      await queryClient.invalidateQueries({ queryKey: ["user-profile", userId] });
+      toast.success(`Following @${profileUser.username}`);
+    } catch {
+      toast.error("Could not follow user");
+    } finally {
+      setIsFollowPending(false);
+    }
   };
 
   const handleUnfollowUser = async () => {
-    if (!profileUser?.id) return;
-    await graphqlClient.request(unfollowUserMutation, { to: profileUser.id });
-    await queryClient.invalidateQueries({ queryKey: ["current-user"] });
-    await queryClient.invalidateQueries({ queryKey: ["user-profile", userId] });
+    if (!profileUser?.id || isFollowPending) return;
+    try {
+      setIsFollowPending(true);
+      await graphqlClient.request(unfollowUserMutation, { to: profileUser.id });
+      await queryClient.invalidateQueries({ queryKey: ["current-user"] });
+      await queryClient.invalidateQueries({ queryKey: ["user-profile", userId] });
+      toast.success(`Unfollowed @${profileUser.username}`);
+    } catch {
+      toast.error("Could not unfollow user");
+    } finally {
+      setIsFollowPending(false);
+    }
   };
 
   if (isLoading || isUserLoading) {
@@ -122,16 +141,19 @@ export default function UserProfilePage({ params }: Props) {
                 {amIFollowing ? (
                   <button
                     type="button"
+                    disabled={isFollowPending}
                     onClick={handleUnfollowUser}
-                    className="border border-[#536471] hover:border-red-500/60 hover:bg-red-500/10 hover:text-red-400 text-[#e7e9ea] font-bold px-5 py-1.5 rounded-full text-sm transition-colors cursor-pointer"
+                    className="group border border-[#536471] hover:border-red-500/60 hover:bg-red-500/10 text-[#e7e9ea] hover:text-red-400 disabled:opacity-50 font-bold w-28 py-1.5 rounded-full text-sm transition-colors cursor-pointer"
                   >
-                    Following
+                    <span className="group-hover:hidden">Following</span>
+                    <span className="hidden group-hover:inline">Unfollow</span>
                   </button>
                 ) : (
                   <button
                     type="button"
+                    disabled={isFollowPending}
                     onClick={handleFollowUser}
-                    className="bg-[#eff3f4] hover:bg-[#d7dbdc] text-black font-bold px-5 py-1.5 rounded-full text-sm transition-colors cursor-pointer"
+                    className="bg-[#eff3f4] hover:bg-[#d7dbdc] disabled:opacity-50 text-black font-bold w-28 py-1.5 rounded-full text-sm transition-colors cursor-pointer"
                   >
                     Follow
                   </button>
